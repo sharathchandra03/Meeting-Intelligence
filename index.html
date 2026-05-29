@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meeting Intelligence - Walk in prepared. Walk out clear.</title>
+  <meta name="description" content="Meeting Intelligence reads your calendar and email so you arrive ready for every meeting and leave with a clean list of what you owe people. No dashboards. No tabs. Just two quiet briefs.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconn
+  ect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400;1,9..144,500&family=Inter:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* ────────────────────────────────────────────
+       TOKENS
+    ──────────────────────────────────────────── */
+    :root {
+      --canvas:      #F4EFE6;
+      --canvas-deep: #ECE6D9;
+      --warm-white:  #FBF8F1;
+      --warm-ink:    #2A2622;
+      --muted:       #8A8276;
+      --sage:        #6E7D5E;
+      --clay:        #C2704F;
+      --lime:        #C9F24D;
+      --product-bg:  #1A1916;
+      --product-sub: #222018;
+
+      --r-sm:  8px;
+      --r-md:  16px;
+      --r-lg:  24px;
+
+      --shadow-device: 0 32px 80px rgba(42,38,34,.16), 0 6px 24px rgba(42,38,34,.07);
+      --shadow-card:   0 4px 24px rgba(42,38,34,.07);
+    }
+
+    /* ────────────────────────────────────────────
+       RESET
+    ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--canvas);
+      color: var(--warm-ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+    img { max-width: 100%; height: auto; display: block; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; }
+
+    /* ────────────────────────────────────────────
+       GRAIN OVERLAY - warm paper texture
+    ──────────────────────────────────────────── */
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: .032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23g)'/%3E%3C/svg%3E");
+      background-size: 256px 256px;
+    }
+
+    /* ────────────────────────────────────────────
+       TYPOGRAPHY UTILITIES
+    ──────────────────────────────────────────── */
+    .serif { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; }
+    .mono  { font-family: 'IBM Plex Mono', 'Courier New', monospace; }
+
+    .eyebrow {
+      font-family: 'IBM Plex Mono', 'Courier New', monospace;
+      font-size: .6875rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--sage);
+      font-weight: 400;
+    }
+
+    /* ────────────────────────────────────────────
+       LAYOUT
+    ──────────────────────────────────────────── */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 40px;
+    }
+    @media (max-width: 900px) { .container { padding: 0 28px; } }
+    @media (max-width: 600px) { .container { padding: 0 20px; } }
+
+    /* ────────────────────────────────────────────
+       SCROLL REVEAL
+    ──────────────────────────────────────────── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity .65s cubic-bezier(.16,1,.3,1),
+                  transform .65s cubic-bezier(.16,1,.3,1);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+    .delay-1 { transition-delay: .1s; }
+    .delay-2 { transition-delay: .2s; }
+    .delay-3 { transition-delay: .32s; }
+    .delay-4 { transition-delay: .44s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal, .reveal.in { opacity: 1; transform: none; transition: none; }
+    }
+
+    /* ────────────────────────────────────────────
+       NAVIGATION
+    ──────────────────────────────────────────── */
+    #nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 200;
+      padding: 18px 0;
+      transition: background .45s ease, box-shadow .45s ease,
+                  backdrop-filter .45s ease;
+    }
+    #nav.scrolled {
+      background: rgba(244,239,230,.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 1px 0 rgba(42,38,34,.07);
+    }
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .wordmark {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: .9375rem;
+      font-weight: 500;
+      letter-spacing: -.015em;
+      color: var(--warm-ink);
+    }
+    .logo-badge {
+      width: 28px;
+      height: 28px;
+      background: var(--lime);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--warm-ink);
+      color: var(--canvas);
+      padding: 10px 22px;
+      border-radius: 100px;
+      font-size: .875rem;
+      font-weight: 500;
+      letter-spacing: .005em;
+      transition: background .22s ease, transform .22s ease;
+    }
+    .nav-cta:hover { background: #3a342f; transform: translateY(-1px); }
+    .nav-cta:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; }
+
+    /* ────────────────────────────────────────────
+       HERO
+    ──────────────────────────────────────────── */
+    #hero {
+      min-height: 100vh;
+      padding: 140px 0 100px;
+      display: flex;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 60px;
+      align-items: center;
+    }
+    @media (max-width: 880px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 56px; }
+    }
+
+    .hero-eyebrow { margin-bottom: 28px; }
+    .hero-hl {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(3rem, 6.5vw, 5.25rem);
+      line-height: 1.04;
+      letter-spacing: -.03em;
+      font-weight: 400;
+      color: var(--warm-ink);
+      margin-bottom: 28px;
+    }
+    .hero-hl em {
+      font-style: italic;
+      color: var(--clay);
+    }
+    .hero-sub {
+      font-size: clamp(1rem, 1.6vw, 1.125rem);
+      color: var(--muted);
+      line-height: 1.7;
+      font-weight: 300;
+      max-width: 430px;
+      margin-bottom: 48px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--warm-ink);
+      color: var(--canvas);
+      padding: 15px 32px;
+      border-radius: 100px;
+      font-size: 1rem;
+      font-weight: 500;
+      letter-spacing: .005em;
+      transition: background .22s ease, transform .22s ease;
+    }
+    .btn-primary:hover { background: #3a342f; transform: translateY(-2px); }
+    .btn-primary:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; }
+    .btn-icon {
+      width: 18px;
+      height: 18px;
+      background: var(--lime);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .reassurance {
+      font-size: .8125rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 300;
+    }
+    .reassurance-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--sage);
+      opacity: .5;
+      flex-shrink: 0;
+    }
+
+    /* hero device orbit */
+    .hero-device-col {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      position: relative;
+      padding-top: 20px;
+    }
+    .hero-device-tilt {
+      transform: rotate(2.5deg);
+      filter: drop-shadow(0 32px 72px rgba(42,38,34,.18));
+    }
+    @media (max-width: 880px) {
+      .hero-device-col { order: -1; }
+      .hero-device-tilt { transform: rotate(1.5deg); }
+    }
+
+    /* dot grid decoration */
+    .dot-grid {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      background-image: radial-gradient(circle, var(--sage) 1.2px, transparent 1.2px);
+      background-size: 14px 14px;
+      opacity: .18;
+      pointer-events: none;
+    }
+    .dot-grid-br { bottom: -30px; right: -30px; }
+    .dot-grid-tl { top: -20px; left: -20px; width: 80px; height: 80px; opacity: .1; }
+
+    /* thin line decoration */
+    .hero-line-dec {
+      position: absolute;
+      left: -60px;
+      top: 50%;
+      width: 48px;
+      height: 1px;
+      background: var(--clay);
+      opacity: .35;
+    }
+
+    /* ────────────────────────────────────────────
+       PROBLEM
+    ──────────────────────────────────────────── */
+    #problem {
+      background: var(--canvas-deep);
+      padding: 112px 0;
+    }
+    .problem-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: start;
+    }
+    @media (max-width: 800px) {
+      .problem-layout { grid-template-columns: 1fr; gap: 40px; }
+    }
+    .problem-hl {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+      line-height: 1.14;
+      letter-spacing: -.02em;
+      font-weight: 400;
+      margin-bottom: 0;
+    }
+    .problem-body {
+      padding-top: 8px;
+    }
+    .problem-body p {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.72;
+      font-weight: 300;
+    }
+    .problem-body p + p { margin-top: 1.1em; }
+    .problem-pull {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.125rem;
+      font-style: italic;
+      color: var(--clay);
+      line-height: 1.5;
+      border-left: 2px solid var(--clay);
+      padding-left: 20px;
+      margin-top: 28px;
+      font-weight: 300;
+    }
+
+    /* ────────────────────────────────────────────
+       HOW IT WORKS
+    ──────────────────────────────────────────── */
+    #hiw {
+      padding: 120px 0;
+    }
+    .hiw-head {
+      margin-bottom: 88px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hiw-hl {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.75rem, 3vw, 2.75rem);
+      line-height: 1.14;
+      letter-spacing: -.02em;
+      font-weight: 400;
+      max-width: 480px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 72px;
+      align-items: center;
+      padding: 80px 0;
+      border-top: 1px solid rgba(42,38,34,.1);
+    }
+    .step:last-child { border-bottom: 1px solid rgba(42,38,34,.1); }
+    @media (max-width: 820px) {
+      .step {
+        grid-template-columns: 1fr;
+        gap: 44px;
+        padding: 56px 0;
+      }
+      .step .step-dev { order: -1; }
+    }
+    .step:nth-child(even) .step-copy { order: 2; }
+    .step:nth-child(even) .step-dev  { order: 1; }
+    @media (max-width: 820px) {
+      .step:nth-child(even) .step-copy { order: 0; }
+      .step:nth-child(even) .step-dev  { order: -1; }
+    }
+
+    .step-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: .625rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--sage);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-num::before {
+      content: '';
+      display: inline-block;
+      width: 28px;
+      height: 1px;
+      background: var(--sage);
+      opacity: .5;
+    }
+    .step-hl {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+      line-height: 1.2;
+      letter-spacing: -.015em;
+      font-weight: 400;
+      margin-bottom: 16px;
+    }
+    .step-desc {
+      color: var(--muted);
+      font-size: .9375rem;
+      line-height: 1.7;
+      font-weight: 300;
+      max-width: 360px;
+    }
+    .step-dev {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* ────────────────────────────────────────────
+       TWO BRIEFS
+    ──────────────────────────────────────────── */
+    #two-briefs {
+      background: var(--canvas-deep);
+      padding: 120px 0;
+    }
+    .briefs-head { margin-bottom: 80px; }
+    .briefs-hl {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.75rem, 3vw, 2.75rem);
+      line-height: 1.14;
+      letter-spacing: -.02em;
+      font-weight: 400;
+      margin-top: 16px;
+      max-width: 560px;
+    }
+    .briefs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 56px;
+      align-items: start;
+    }
+    @media (max-width: 820px) { .briefs-grid { grid-template-columns: 1fr; gap: 64px; } }
+
+    .brief-block {}
+    .brief-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: .625rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--sage);
+      margin-bottom: 14px;
+    }
+    .brief-name {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 400;
+      letter-spacing: -.01em;
+      margin-bottom: 20px;
+      line-height: 1.3;
+    }
+    .brief-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 44px;
+    }
+    .brief-list li {
+      font-size: .9375rem;
+      color: var(--muted);
+      line-height: 1.6;
+      font-weight: 300;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .brief-list li::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--clay);
+      flex-shrink: 0;
+      margin-top: 9px;
+    }
+    .brief-divider {
+      width: 36px;
+      height: 2px;
+      background: var(--sage);
+      opacity: .35;
+      margin-bottom: 20px;
+    }
+
+    /* ────────────────────────────────────────────
+       PRIVACY
+    ──────────────────────────────────────────── */
+    #privacy {
+      padding: 120px 0;
+      position: relative;
+    }
+    .privacy-layout {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 64px;
+      align-items: start;
+      max-width: 920px;
+    }
+    @media (max-width: 760px) {
+      .privacy-layout { grid-template-columns: 1fr; gap: 36px; }
+    }
+    .privacy-shield-col { padding-top: 4px; }
+    .privacy-hl {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.875rem, 3.5vw, 3rem);
+      line-height: 1.12;
+      letter-spacing: -.025em;
+      font-weight: 400;
+      margin-bottom: 36px;
+    }
+    .privacy-promises {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      margin-bottom: 40px;
+    }
+    .promise {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .promise-check {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--sage);
+    }
+    .promise-text {
+      font-size: .9375rem;
+      line-height: 1.65;
+      font-weight: 300;
+      color: var(--muted);
+    }
+    .promise-text strong {
+      font-weight: 500;
+      color: var(--warm-ink);
+    }
+    .privacy-footer-note {
+      font-size: .875rem;
+      color: var(--muted);
+      font-style: italic;
+      line-height: 1.6;
+      border-left: 2px solid var(--sage);
+      padding-left: 18px;
+      font-weight: 300;
+    }
+
+    /* ────────────────────────────────────────────
+       FINAL CTA
+    ──────────────────────────────────────────── */
+    #cta {
+      background: var(--canvas-deep);
+      padding: 148px 0;
+    }
+    .cta-inner {
+      max-width: 580px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .cta-hl {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(2.25rem, 5vw, 4rem);
+      line-height: 1.09;
+      letter-spacing: -.028em;
+      font-weight: 400;
+      margin-bottom: 24px;
+    }
+    .cta-hl em { font-style: italic; color: var(--clay); }
+    .cta-sub {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.7;
+      font-weight: 300;
+      margin-bottom: 52px;
+    }
+    .cta-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* ────────────────────────────────────────────
+       FOOTER
+    ──────────────────────────────────────────── */
+    footer {
+      background: var(--canvas-deep);
+      border-top: 1px solid rgba(42,38,34,.09);
+      padding: 40px 0;
+    }
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 28px;
+    }
+    .footer-links a {
+      font-size: .8125rem;
+      color: var(--muted);
+      transition: color .18s;
+    }
+    .footer-links a:hover { color: var(--warm-ink); }
+    .footer-copy {
+      font-size: .75rem;
+      color: var(--muted);
+      opacity: .7;
+    }
+
+    /* ────────────────────────────────────────────
+       DEVICE FRAME
+    ──────────────────────────────────────────── */
+    .device {
+      background: var(--product-bg);
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .device-w320 { width: 320px; }
+    .device-w340 { width: 340px; }
+    .device-w360 { width: 360px; }
+    .device-w280 { width: 280px; }
+
+    @media (max-width: 480px) {
+      .device-w360, .device-w340, .device-w320 { width: 100%; max-width: 320px; }
+      .device-w280 { width: 100%; max-width: 280px; }
+    }
+
+    /* ────────────────────────────────────────────
+       EXTENSION UI - SHARED
+    ──────────────────────────────────────────── */
+    .x {
+      padding: 18px;
+      font-family: 'Inter', sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      min-height: 460px;
+    }
+    .x.compact { min-height: 400px; }
+    .x.tall    { min-height: 520px; }
+
+    .x-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .x-logo {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: .8125rem;
+      font-weight: 500;
+      color: rgba(255,255,255,.88);
+      white-space: nowrap;
+    }
+    .x-badge-lime {
+      width: 20px;
+      height: 20px;
+      background: var(--lime);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .x-badge-lime svg { width: 11px; height: 11px; }
+    .x-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: .5625rem;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.32);
+    }
+    .x-tag.lime { color: rgba(201,242,77,.65); }
+    .x-tag.red  { color: #ef4444; }
+
+    .x-section {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: .5rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.3);
+      margin-bottom: 7px;
+      margin-top: 14px;
+    }
+    .x-section:first-of-type { margin-top: 0; }
+
+    .x-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1rem;
+      color: rgba(255,255,255,.9);
+      font-weight: 400;
+      line-height: 1.3;
+      letter-spacing: -.01em;
+      margin-bottom: 4px;
+    }
+    .x-sub {
+      font-size: .6875rem;
+      color: rgba(255,255,255,.35);
+      line-height: 1.45;
+    }
+    .x-body {
+      font-size: .75rem;
+      color: rgba(255,255,255,.5);
+      line-height: 1.5;
+    }
+
+    .x-card {
+      background: rgba(255,255,255,.055);
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+    }
+    .x-card:last-child { margin-bottom: 0; }
+    .x-card-hl {
+      font-size: .8125rem;
+      font-weight: 500;
+      color: rgba(255,255,255,.85);
+      margin-bottom: 3px;
+    }
+    .x-card-sub {
+      font-size: .6875rem;
+      color: rgba(255,255,255,.35);
+    }
+
+    .x-btn-lime {
+      display: block;
+      background: var(--lime);
+      color: var(--product-bg);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: .8125rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1;
+    }
+    .x-btn-outline {
+      display: block;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,.14);
+      color: rgba(255,255,255,.6);
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: .8125rem;
+      text-align: center;
+      line-height: 1;
+    }
+    .x-btn-row {
+      display: flex;
+      gap: 7px;
+    }
+    .x-btn-row .x-btn-lime { flex: 1; }
+    .x-btn-row .x-btn-outline { width: 62px; flex-shrink: 0; font-size: .6875rem; padding: 9px 8px; }
+
+    .x-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .x-pill {
+      padding: 4px 9px;
+      border-radius: 100px;
+      font-size: .625rem;
+      background: rgba(255,255,255,.07);
+      color: rgba(255,255,255,.42);
+    }
+    .x-pill.on { background: var(--lime); color: var(--product-bg); font-weight: 600; }
+
+    .x-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+    }
+    .x-toggle-row:last-of-type { border-bottom: none; }
+    .x-toggle-lbl {
+      font-size: .8125rem;
+      color: rgba(255,255,255,.68);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .x-toggle {
+      width: 34px;
+      height: 19px;
+      background: rgba(255,255,255,.1);
+      border-radius: 100px;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .x-toggle.on { background: var(--lime); }
+    .x-toggle::after {
+      content: '';
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      background: #fff;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: left .18s ease;
+    }
+    .x-toggle.on::after { left: 17px; }
+
+    /* status blocks */
+    .x-amber {
+      background: rgba(245,158,11,.1);
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-bottom: 7px;
+    }
+    .x-green {
+      background: rgba(201,242,77,.09);
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-bottom: 7px;
+    }
+    .x-status-lbl {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: .5rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .x-amber .x-status-lbl { color: #f59e0b; }
+    .x-green  .x-status-lbl { color: var(--lime); }
+    .x-status-item {
+      font-size: .6875rem;
+      color: rgba(255,255,255,.58);
+      line-height: 1.45;
+    }
+    .x-status-item + .x-status-item { margin-top: 4px; }
+
+    /* live meeting */
+    .x-live-ring {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(239,68,68,.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin: 0 auto 10px;
+    }
+    .x-live-ring::before {
+      content: '';
+      position: absolute;
+      inset: -7px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(239,68,68,.2);
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%        { opacity: 0; transform: scale(1.35); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .x-live-ring::before { animation: none; }
+    }
+    .x-live-dot {
+      width: 14px;
+      height: 14px;
+      background: #ef4444;
+      border-radius: 50%;
+    }
+
+    /* meet link style */
+    .meet-link {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: .5625rem;
+      color: rgba(255,255,255,.28);
+      letter-spacing: .04em;
+    }
+
+    /* ────────────────────────────────────────────
+       MISC DECORATIVES
+    ──────────────────────────────────────────── */
+    .section-rule {
+      width: 36px;
+      height: 1.5px;
+      background: var(--sage);
+      opacity: .45;
+      margin-bottom: 20px;
+    }
+
+    .clay-line {
+      display: inline-block;
+      color: var(--clay);
+    }
+
+    /* visually hidden for a11y */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Grain overlay -->
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ─── NAVIGATION ─── -->
+<nav id="nav" role="navigation" aria-label="Main navigation">
+  <div class="container">
+    <div class="nav-row">
+      <a href="#" class="wordmark" aria-label="Meeting Intelligence - home">
+        <span class="logo-badge" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+            <path d="M9 2L5 8H8L6.5 13L11 7H8L9 2Z" fill="#1A1916" stroke="#1A1916" stroke-width=".4" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        Meeting Intelligence
+      </a>
+      <button class="nav-cta" aria-label="Add Meeting Intelligence to your browser">
+        Add to browser
+      </button>
+    </div>
+  </div>
+</nav>
+
+
+<!-- ─── HERO ─── -->
+<section id="hero" aria-labelledby="hero-hl">
+  <div class="container">
+    <div class="hero-grid">
+
+      <!-- text -->
+      <div>
+        <p class="eyebrow hero-eyebrow reveal">Browser extension · Chrome &amp; Edge</p>
+        <h1 id="hero-hl" class="hero-hl reveal delay-1">
+          Walk in<br>
+          prepared.<br>
+          Walk out <em>clear.</em>
+        </h1>
+        <p class="hero-sub reveal delay-2">
+          Meeting Intelligence reads your calendar and email so you arrive ready for every meeting and leave with a clean list of what you owe people. No dashboards. No tabs. Just two quiet briefs.
+        </p>
+        <div class="hero-actions reveal delay-3">
+          <button class="btn-primary" aria-label="Add Meeting Intelligence to browser - free">
+            <span class="btn-icon" aria-hidden="true">
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".3" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            Add to browser - free
+          </button>
+          <p class="reassurance">
+            <span class="reassurance-dot" aria-hidden="true"></span>
+            Works with Google &amp; Microsoft. Processed on your machine.
+          </p>
+        </div>
+      </div>
+
+      <!-- device -->
+      <div class="hero-device-col reveal delay-2">
+        <div style="position:relative; display:inline-block;">
+          <div class="hero-device-tilt">
+            <!-- Screen: Meeting Home -->
+            <div class="device device-w360" role="img" aria-label="Meeting Intelligence extension panel showing Q2 Pricing - final review meeting at 10:30 with a pre-meeting brief button and 30-minute brief timing selected">
+              <div class="x tall">
+                <div class="x-hdr">
+                  <div class="x-logo">
+                    <div class="x-badge-lime" aria-hidden="true">
+                      <svg viewBox="0 0 11 11" fill="none"><path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".4" stroke-linejoin="round"/></svg>
+                    </div>
+                    Meeting Intelligence
+                  </div>
+                  <span class="x-tag">Thu 9:45 am</span>
+                </div>
+
+                <p class="x-section">Earliest meeting</p>
+
+                <div style="background:rgba(255,255,255,.07); border:1px solid rgba(201,242,77,.15); border-radius:11px; padding:13px; margin-bottom:8px;">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+                    <p style="font-size:.875rem; font-weight:500; color:rgba(255,255,255,.9);">Q2 Pricing - final review</p>
+                    <span style="font-size:.6875rem; color:rgba(255,255,255,.3); margin-left:8px; white-space:nowrap; flex-shrink:0;">10:30</span>
+                  </div>
+                  <p class="meet-link" style="margin-bottom:10px;">meet.google.com/qpr-frev-j2 · 4 attendees</p>
+                  <div class="x-btn-row">
+                    <div class="x-btn-lime" style="font-size:.75rem; padding:9px 12px;">Pre-meeting brief</div>
+                    <div class="x-btn-outline" style="font-size:.6875rem;">Join →</div>
+                  </div>
+                </div>
+
+                <p class="x-section">Brief appears</p>
+                <div class="x-pills" style="margin-bottom:16px;">
+                  <div class="x-pill">5m</div>
+                  <div class="x-pill">15m</div>
+                  <div class="x-pill on">30m</div>
+                  <div class="x-pill">1h</div>
+                  <div class="x-pill">2h</div>
+                  <div class="x-pill">6h</div>
+                </div>
+
+                <p class="x-section">Later today</p>
+                <div class="x-card">
+                  <p class="x-card-hl" style="font-size:.8125rem;">1:1 with Sarah - weekly sync</p>
+                  <p class="x-card-sub">2:00 PM · 30 min · Teams</p>
+                </div>
+                <div class="x-card">
+                  <p class="x-card-hl" style="font-size:.8125rem;">Eng retrospective</p>
+                  <p class="x-card-sub">4:00 PM · 60 min</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dot-grid dot-grid-br" aria-hidden="true"></div>
+          <div class="dot-grid dot-grid-tl" aria-hidden="true"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── PROBLEM ─── -->
+<section id="problem" aria-labelledby="problem-hl">
+  <div class="container">
+    <div class="problem-layout">
+      <div class="reveal">
+        <p class="eyebrow" style="margin-bottom:18px;">A familiar feeling</p>
+        <h2 id="problem-hl" class="problem-hl">
+          You know the one: two minutes before a call, frantically scanning a thread you can't find.
+        </h2>
+      </div>
+      <div class="problem-body reveal delay-1">
+        <p>Every meeting comes with a low-grade anxiety. Did you reply to that email? What did you agree on last time? Who's actually in this call and why? You carry all of it as mental tabs, open and quietly draining.</p>
+        <p>It's not that you're unprepared. It's that being prepared takes time you don't have - hunting through threads, checking calendars, hoping you remember the right context at the right moment.</p>
+        <p class="problem-pull">"Meeting Intelligence doesn't add another place to check. It closes the loop before you even open the invite."</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── HOW IT WORKS ─── -->
+<section id="hiw" aria-labelledby="hiw-hl">
+  <div class="container">
+    <div class="hiw-head reveal">
+      <p class="eyebrow">How it works</p>
+      <h2 id="hiw-hl" class="hiw-hl">Two briefs.<br>Four quiet steps.</h2>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="step">
+      <div class="step-copy reveal">
+        <p class="step-num">01 · Setup</p>
+        <h3 class="step-hl">Connect your tools. Once.</h3>
+        <p class="step-desc">Link Gmail or Outlook, your calendar, and your meeting platform. That's the entire setup. No configuration files, no admin console, no onboarding survey. Meeting Intelligence reads from your account, on your machine.</p>
+      </div>
+      <div class="step-dev reveal delay-1">
+        <div class="device device-w320" role="img" aria-label="Tool connection screen showing Gmail and Google Calendar and Google Meet enabled with toggles">
+          <div class="x">
+            <div class="x-hdr">
+              <div class="x-logo">
+                <div class="x-badge-lime" aria-hidden="true">
+                  <svg viewBox="0 0 11 11" fill="none"><path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".4" stroke-linejoin="round"/></svg>
+                </div>
+                Meeting Intelligence
+              </div>
+              <span class="x-tag" style="color:rgba(201,242,77,.55);">Step 1 of 2</span>
+            </div>
+
+            <p class="x-title" style="margin-bottom:4px;">Connect your tools.</p>
+            <p class="x-body" style="color:rgba(255,255,255,.35); margin-bottom:16px;">Select everything you'd like to connect.</p>
+
+            <div class="x-toggle-row">
+              <div class="x-toggle-lbl"><span aria-hidden="true">✉</span> Gmail</div>
+              <div class="x-toggle on" role="checkbox" aria-checked="true" aria-label="Gmail connected"></div>
+            </div>
+            <div class="x-toggle-row">
+              <div class="x-toggle-lbl"><span aria-hidden="true">✉</span> Outlook</div>
+              <div class="x-toggle" role="checkbox" aria-checked="false" aria-label="Outlook not connected"></div>
+            </div>
+            <div class="x-toggle-row">
+              <div class="x-toggle-lbl"><span aria-hidden="true">📅</span> Google Calendar</div>
+              <div class="x-toggle on" role="checkbox" aria-checked="true" aria-label="Google Calendar connected"></div>
+            </div>
+            <div class="x-toggle-row">
+              <div class="x-toggle-lbl"><span aria-hidden="true">📅</span> Microsoft Calendar</div>
+              <div class="x-toggle" role="checkbox" aria-checked="false" aria-label="Microsoft Calendar not connected"></div>
+            </div>
+            <div class="x-toggle-row">
+              <div class="x-toggle-lbl"><span aria-hidden="true">📹</span> Google Meet</div>
+              <div class="x-toggle on" role="checkbox" aria-checked="true" aria-label="Google Meet connected"></div>
+            </div>
+            <div class="x-toggle-row">
+              <div class="x-toggle-lbl"><span aria-hidden="true">📹</span> Teams</div>
+              <div class="x-toggle" role="checkbox" aria-checked="false" aria-label="Teams not connected"></div>
+            </div>
+
+            <div class="x-btn-lime" style="margin-top:20px;">Continue →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step">
+      <div class="step-copy reveal">
+        <p class="step-num">02 · Before</p>
+        <h3 class="step-hl">Your pre-meeting brief arrives quietly.</h3>
+        <p class="step-desc">30 minutes before (or whenever you set), the brief appears. Who's attending, what the meeting is actually about, what you shouldn't overlook, and the questions still open from the last time you spoke. No notifications. Just context, waiting for you.</p>
+      </div>
+      <div class="step-dev reveal delay-1">
+        <div class="device device-w320" role="img" aria-label="Pre-meeting brief for Q2 Pricing showing attendees, context, and a warning that James's margin question is unanswered">
+          <div class="x tall">
+            <div class="x-hdr">
+              <div class="x-logo">
+                <div class="x-badge-lime" aria-hidden="true">
+                  <svg viewBox="0 0 11 11" fill="none"><path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".4" stroke-linejoin="round"/></svg>
+                </div>
+                Pre-meeting brief
+              </div>
+              <span class="x-tag lime">30m out</span>
+            </div>
+
+            <p class="x-title">Q2 Pricing - final review</p>
+            <p class="x-sub" style="margin-bottom:3px;">10:30 AM · meet.google.com · 4 attendees</p>
+            <p class="x-sub" style="margin-bottom:14px;">Sarah Chen · James Okafor · Priya Shah</p>
+
+            <p class="x-section">What it's about</p>
+            <div class="x-card">
+              <p class="x-body">Finalising the Q2 pricing model before the board call Monday. Sarah wants sign-off on the SMB tier. James has an open question on margin targets from Tuesday's thread.</p>
+            </div>
+
+            <p class="x-section">Don't overlook</p>
+            <div class="x-amber" style="border-radius:9px;">
+              <p style="font-size:.6875rem; color:rgba(245,158,11,.9); line-height:1.45;">⚠ You haven't replied to James's margin question (Tue, May 27).</p>
+            </div>
+
+            <div class="x-btn-lime" style="margin-top:auto; padding-top:12px;">Join meeting</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="step">
+      <div class="step-copy reveal">
+        <p class="step-num">03 · During</p>
+        <h3 class="step-hl">Stay present. It listens.</h3>
+        <p class="step-desc">While you're in the meeting, Meeting Intelligence listens for action items, agreements, and deadlines. You don't need to take notes or remember to capture anything. Just be in the meeting.</p>
+      </div>
+      <div class="step-dev reveal delay-1">
+        <div class="device device-w320" role="img" aria-label="Live meeting screen showing red recording indicator, meeting title Q2 Pricing and elapsed time of 8 minutes 23 seconds, with a message that it is listening for action items and agreements">
+          <div class="x" style="justify-content:center; text-align:center; gap:10px; padding-top:24px;">
+            <div class="x-hdr" style="text-align:left; margin-bottom:24px;">
+              <div class="x-logo">
+                <div class="x-badge-lime" aria-hidden="true">
+                  <svg viewBox="0 0 11 11" fill="none"><path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".4" stroke-linejoin="round"/></svg>
+                </div>
+                Meeting Intelligence
+              </div>
+              <span class="x-tag red" aria-label="Live recording">● LIVE</span>
+            </div>
+
+            <div class="x-live-ring" aria-hidden="true">
+              <div class="x-live-dot"></div>
+            </div>
+
+            <p class="x-title" style="font-size:1.0625rem;">Q2 Pricing - final review</p>
+            <p style="font-family:'IBM Plex Mono',monospace; font-size:1.375rem; color:rgba(255,255,255,.55); letter-spacing:.06em;" aria-label="Elapsed time: 8 minutes 23 seconds">08:23</p>
+            <p class="x-body" style="max-width:210px; margin:0 auto; font-size:.75rem; color:rgba(255,255,255,.35); line-height:1.55;">Listening for action items,<br>agreements, and deadlines.</p>
+
+            <div style="margin-top:auto; padding-top:24px; width:100%;">
+              <div class="x-btn-outline">End meeting</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="step">
+      <div class="step-copy reveal">
+        <p class="step-num">04 · After</p>
+        <h3 class="step-hl">Walk out with exactly what you owe people.</h3>
+        <p class="step-desc">The post-meeting brief is ready when the call ends. What's still undecided. Your action items - just yours, not everyone's. Agreements reached. Deadlines with dates. Short, clean, and complete enough to act on.</p>
+      </div>
+      <div class="step-dev reveal delay-1">
+        <div class="device device-w320" role="img" aria-label="Post-meeting brief showing one undecided item, two action items, an agreement on SMB pricing, and deadlines for board call and margin model">
+          <div class="x tall">
+            <div class="x-hdr">
+              <div class="x-logo">
+                <div class="x-badge-lime" aria-hidden="true">
+                  <svg viewBox="0 0 11 11" fill="none"><path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".4" stroke-linejoin="round"/></svg>
+                </div>
+                Post-meeting brief
+              </div>
+              <span class="x-tag">Q2 Pricing</span>
+            </div>
+
+            <div class="x-amber">
+              <p class="x-status-lbl">Still undecided</p>
+              <p class="x-status-item">Enterprise tier pricing - deferred to next week's review.</p>
+            </div>
+
+            <div class="x-green">
+              <p class="x-status-lbl">Your action items</p>
+              <p class="x-status-item">· Send James the updated margin model by EOD Friday</p>
+              <p class="x-status-item">· Confirm SMB tier with Sarah before Mon board call</p>
+            </div>
+
+            <p class="x-section">Agreements</p>
+            <div class="x-card">
+              <p class="x-body">SMB annual price set at $420/seat. All agreed. Sarah to update deck before Monday.</p>
+            </div>
+
+            <p class="x-section">Deadlines</p>
+            <div class="x-card" style="margin-bottom:0;">
+              <p class="x-status-item">Board call - <span style="color:var(--lime);">Mon, Jun 2</span></p>
+              <p class="x-status-item">Margin model - <span style="color:var(--lime);">Fri, May 30 EOD</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ─── TWO BRIEFS ─── -->
+<section id="two-briefs" aria-labelledby="briefs-hl">
+  <div class="container">
+
+    <div class="briefs-head reveal">
+      <p class="eyebrow">The two briefs</p>
+      <h2 id="briefs-hl" class="briefs-hl">One before. One after.<br>Nothing else to check.</h2>
+    </div>
+
+    <div class="briefs-grid">
+
+      <!-- Pre-meeting -->
+      <div class="brief-block reveal">
+        <div>
+          <div class="brief-divider"></div>
+          <p class="brief-tag">Pre-meeting brief</p>
+          <h3 class="brief-name">Context, waiting for you.</h3>
+          <ul class="brief-list" aria-label="Pre-meeting brief capabilities">
+            <li>Surfaces the history with everyone in the room - recent threads, open questions, last decisions - so you don't have to hunt.</li>
+            <li>Flags what not to overlook: unanswered emails, promises you made, items carried forward from past meetings.</li>
+            <li>Appears at a time you choose - five minutes before or two hours. Quiet, not intrusive.</li>
+          </ul>
+        </div>
+        <div class="device device-w280" role="img" aria-label="Pre-meeting brief showing context and don't overlook warning for a 1:1 with Sarah">
+          <div class="x compact">
+            <div class="x-hdr">
+              <div class="x-logo">
+                <div class="x-badge-lime" aria-hidden="true">
+                  <svg viewBox="0 0 11 11" fill="none"><path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".4" stroke-linejoin="round"/></svg>
+                </div>
+                Pre-meeting brief
+              </div>
+            </div>
+            <p class="x-title" style="font-size:.9375rem;">1:1 with Sarah</p>
+            <p class="x-sub" style="margin-bottom:12px;">2:00 PM · 30 min</p>
+            <p class="x-section">What it's about</p>
+            <div class="x-card" style="font-size:.6875rem; color:rgba(255,255,255,.5); line-height:1.5; margin-bottom:10px;">Q2 roadmap priorities, team capacity, and Sarah's question about the API timeline from last week.</div>
+            <p class="x-section">Don't overlook</p>
+            <div class="x-amber">
+              <p style="font-size:.6875rem; color:rgba(245,158,11,.85); line-height:1.45;">⚠ API timeline update still pending from you.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Post-meeting -->
+      <div class="brief-block reveal delay-2">
+        <div>
+          <div class="brief-divider"></div>
+          <p class="brief-tag">Post-meeting brief</p>
+          <h3 class="brief-name">What you owe. Nothing else.</h3>
+          <ul class="brief-list" aria-label="Post-meeting brief capabilities">
+            <li>Your personal action items, separated cleanly from everyone else's. No transcript to skim - just yours.</li>
+            <li>Agreements captured verbatim. Deadlines attached to the people they belong to.</li>
+            <li>What's still undecided - surfaced, not buried - so nothing slips between meetings.</li>
+          </ul>
+        </div>
+        <div class="device device-w280" role="img" aria-label="Post-meeting brief showing action items to send API timeline update and review capacity doc, plus sprint planning deadline">
+          <div class="x compact">
+            <div class="x-hdr">
+              <div class="x-logo">
+                <div class="x-badge-lime" aria-hidden="true">
+                  <svg viewBox="0 0 11 11" fill="none"><path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".4" stroke-linejoin="round"/></svg>
+                </div>
+                Post-meeting brief
+              </div>
+            </div>
+            <div class="x-green">
+              <p class="x-status-lbl">Your action items</p>
+              <p class="x-status-item">· Send API timeline update - today</p>
+              <p class="x-status-item">· Review capacity doc before sprint planning</p>
+            </div>
+            <p class="x-section">Agreements</p>
+            <div class="x-card" style="font-size:.6875rem; color:rgba(255,255,255,.5); line-height:1.45; margin-bottom:10px;">Q2 roadmap top 3 features confirmed. Sarah to update Notion by end of week.</div>
+            <p class="x-section">Deadlines</p>
+            <div class="x-card" style="margin-bottom:0;">
+              <p class="x-status-item">Sprint planning - <span style="color:var(--lime);">Monday</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── PRIVACY ─── -->
+<section id="privacy" aria-labelledby="privacy-hl">
+  <div class="container">
+    <div class="privacy-layout reveal">
+
+      <div class="privacy-shield-col" aria-hidden="true">
+        <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="color:var(--sage);">
+          <path d="M28 5L7 14V28C7 39.6 16.4 50.3 28 53C39.6 50.3 49 39.6 49 28V14L28 5Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M19 28L25 34L37 22" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <div>
+        <p class="eyebrow" style="margin-bottom:20px;">Privacy</p>
+        <h2 id="privacy-hl" class="privacy-hl">
+          Your data stays yours.<br>
+          All of it. Always.
+        </h2>
+
+        <ul class="privacy-promises" aria-label="Privacy commitments">
+          <li class="promise">
+            <svg class="promise-check" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="9" stroke="#6E7D5E" stroke-width="1.5"/>
+              <path d="M6.5 10L9 12.5L13.5 7.5" stroke="#6E7D5E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p class="promise-text"><strong>Processed on your machine, in your account.</strong> We don't run your emails through our servers. Your data never leaves your device. Meeting Intelligence reads directly from your Google or Microsoft account - and only to prepare you for meetings.</p>
+          </li>
+          <li class="promise">
+            <svg class="promise-check" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="9" stroke="#6E7D5E" stroke-width="1.5"/>
+              <path d="M6.5 10L9 12.5L13.5 7.5" stroke="#6E7D5E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p class="promise-text"><strong>Never sold. Never shared.</strong> No advertising. No data brokers. No third parties of any kind. Your email contents, your calendar, your meeting notes - none of it leaves the extension.</p>
+          </li>
+          <li class="promise">
+            <svg class="promise-check" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="9" stroke="#6E7D5E" stroke-width="1.5"/>
+              <path d="M6.5 10L9 12.5L13.5 7.5" stroke="#6E7D5E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p class="promise-text"><strong>Your employer never sees it.</strong> Meeting Intelligence is a personal tool. What it reads and what it produces belongs entirely to you. We don't report usage, summaries, or any data to your organisation.</p>
+          </li>
+          <li class="promise">
+            <svg class="promise-check" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="9" stroke="#6E7D5E" stroke-width="1.5"/>
+              <path d="M6.5 10L9 12.5L13.5 7.5" stroke="#6E7D5E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p class="promise-text"><strong>Reads only what it needs.</strong> Calendar and email, and only to understand who you're meeting and what's relevant. Nothing else is accessed or stored.</p>
+          </li>
+        </ul>
+
+        <p class="privacy-footer-note">We built Meeting Intelligence to use ourselves. The privacy model isn't a policy decision - it's the reason the architecture works the way it does.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── FINAL CTA ─── -->
+<section id="cta" aria-labelledby="cta-hl">
+  <div class="container">
+    <div class="cta-inner">
+      <p class="eyebrow reveal" style="margin-bottom:20px;">Get started - it's free</p>
+      <h2 id="cta-hl" class="cta-hl reveal delay-1">
+        No more scanning threads<br>
+        two minutes before<br>
+        <em>a call you forgot to prep for.</em>
+      </h2>
+      <p class="cta-sub reveal delay-2">
+        Walk in prepared. Walk out with a clean list of what you owe people. Two quiet briefs, no new habits to build, no dashboards to check.
+      </p>
+      <div class="cta-stack reveal delay-3">
+        <button class="btn-primary" aria-label="Add Meeting Intelligence to your browser for free">
+          <span class="btn-icon" aria-hidden="true">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+              <path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".3" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          Add to browser - free
+        </button>
+        <p class="reassurance">
+          <span class="reassurance-dot" aria-hidden="true"></span>
+          Works with Google &amp; Microsoft. Processed on your machine.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── FOOTER ─── -->
+<footer role="contentinfo">
+  <div class="container">
+    <div class="footer-row">
+      <a href="#" class="wordmark" style="font-size:.875rem;" aria-label="Meeting Intelligence home">
+        <span class="logo-badge" style="width:22px; height:22px; border-radius:5px;" aria-hidden="true">
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+            <path d="M6.5 1L3.5 5.5H6L4.5 10L8 5H5.5L6.5 1Z" fill="#1A1916" stroke="#1A1916" stroke-width=".4" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        Meeting Intelligence
+      </a>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="#">Privacy policy</a>
+        <a href="#">Contact</a>
+      </nav>
+      <p class="footer-copy">© 2025 Meeting Intelligence</p>
+    </div>
+  </div>
+</footer>
+
+
+<script>
+  // ── Nav scroll state ──
+  const nav = document.getElementById('nav');
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 24);
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // ── Scroll reveal ──
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -48px 0px' });
+  revealEls.forEach(el => io.observe(el));
+
+  // ── Hero entrance (immediate, staggered) ──
+  const heroReveals = document.querySelectorAll('#hero .reveal');
+  heroReveals.forEach((el, i) => {
+    setTimeout(() => el.classList.add('in'), 80 + i * 110);
+  });
+</script>
+
+</body>
+</html>

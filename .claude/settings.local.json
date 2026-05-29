@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell($content = Get-Content \"C:\\\\Users\\\\LENOVO\\\\Desktop\\\\Meeting Intellignece Project\\\\index.html\" -Raw; $lines = \\($content -split \"`n\"\\).Count; $size = \\(Get-Item \"C:\\\\Users\\\\LENOVO\\\\Desktop\\\\Meeting Intellignece Project\\\\index.html\"\\).Length; Write-Host \"Lines: $lines | Size: $\\([math]::Round\\($size/1024,1\\)\\) KB\"; if \\($content -match '</html>'\\) { Write-Host \"OK HTML closes properly\" } else { Write-Host \"FAIL Missing closing tag\" }; if \\($content -match 'prefers-reduced-motion'\\) { Write-Host \"OK Reduced motion respected\" } else { Write-Host \"FAIL Missing reduced motion\" }; if \\($content -match 'aria-label'\\) { Write-Host \"OK ARIA labels present\" } else { Write-Host \"FAIL Missing ARIA\" })"
+    ]
+  }
+}
